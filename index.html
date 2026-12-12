@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schildi's</title>
+<meta name="claude:search" content="Schildi's: ein Tower-Defense-Spiel unter Wasser: Man stellt Schildkröten mit Stacheln, Minen, Frost und Magie neben einen Pfad, damit mehrschichtige Quallen und große Quallenschiffe zerplatzen. 18 Schildkröten mit drei Upgrade-Pfaden, darunter Heli, Floß und Flieger, zehn farbenfrohe Karten, Spielmodi wie Apokalypse und Ebbe, Extras wie Klebefalle und Schiffsmine, Rang, Erfolge und eine tägliche Herausforderung. Ein Spiel im Stil klassischer Ballon-Tower-Defense-Spiele.">
+
+<style>
+  :root {
+    --panel: #2196e8; --panel2: #1259b8; --edge: #0a2350; --gold: #ffd43b; --text: #fff;
+    --font: "Trebuchet MS", "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0a2350; color: var(--text); font-family: var(--font); overflow: hidden; user-select: none; }
+  .hidden { display: none !important; }
+  .outline { text-shadow: 0 2px 0 #0a2350, 2px 0 0 #0a2350, -2px 0 0 #0a2350, 0 -2px 0 #0a2350, 0 3px 6px rgba(0,0,0,.4); }
+  button { font-family: var(--font); cursor: pointer; }
+
+  /* ---------- Menü ---------- */
+  #menu { position: absolute; inset: 0; overflow-y: auto; background: radial-gradient(ellipse at top, #5fe0ff 0%, #1c8fe8 40%, #0d3f9e 80%, #0a2350 100%); }
+  .menu-inner { max-width: 1180px; margin: 0 auto; padding: 28px 20px 40px; }
+  .title { text-align: center; font-size: clamp(34px, 5vw, 60px); font-weight: 900; color: #ffe066; letter-spacing: 1px; margin: 4px 0 0;
+    text-shadow: 0 4px 0 #d9480f, 0 6px 0 #0a2350, 3px 0 0 #0a2350, -3px 0 0 #0a2350, 0 -3px 0 #0a2350, 0 10px 20px rgba(0,0,0,.4); }
+  .subtitle { text-align: center; font-size: 18px; margin: 6px 0 16px; opacity: .95; }
+  #map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 330px)); justify-content: center; gap: 18px; }
+  .map-card { background: #fff3d6; border: 4px solid #0a2350; border-radius: 16px; padding: 8px; text-align: left; color: #1a1a2e;
+    box-shadow: 0 6px 0 #0a2350; transition: transform .12s; }
+  .map-card:hover { transform: translateY(-4px) scale(1.02); }
+  .map-card canvas { width: 100%; border-radius: 10px; display: block; border: 2px solid rgba(0,0,0,.25); }
+  .map-name { font-weight: 900; font-size: 18px; margin: 6px 2px 2px; }
+  .map-meta { display: flex; justify-content: space-between; align-items: center; margin: 0 2px; }
+  .badge { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; color: #fff; }
+  .b-Anfänger { background: #2f9e44; } .b-Mittel { background: #f08c00; } .b-Schwer { background: #e03131; } .b-Experte { background: #5f3dc4; }
+  .medal { font-size: 18px; color: rgba(0,0,0,.15); margin-left: 2px; }
+  .medal.won.easy { color: #cd7f32; } .medal.won.medium { color: #adb5bd; } .medal.won.hard { color: #fcc419; }
+  .menu-foot { text-align: center; margin-top: 22px; }
+  /* Hauptmenü */
+  #title { position: absolute; inset: 0; overflow-y: auto; background: linear-gradient(#5fe0ff, #1c8fe8 45%, #0d3f9e); }
+  #title-bg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .title-inner { position: relative; max-width: 900px; margin: 0 auto; padding: 30px 20px 40px; text-align: center; }
+  .logo { font-size: clamp(56px, 9vw, 104px); font-weight: 900; color: #7ee05a; margin: 0; letter-spacing: 2px; line-height: 1;
+    text-shadow: 0 6px 0 #2b7a17, 0 9px 0 #0a2350, 4px 0 0 #0a2350, -4px 0 0 #0a2350, 0 -4px 0 #0a2350, 4px 4px 0 #0a2350, -4px 4px 0 #0a2350, 0 16px 28px rgba(0,0,0,.4);
+    animation: bob 3s ease-in-out infinite; }
+  .logo span { color: #ffd23f; text-shadow: 0 6px 0 #d9480f, 0 9px 0 #0a2350, 4px 0 0 #0a2350, -4px 0 0 #0a2350, 0 -4px 0 #0a2350, 4px 4px 0 #0a2350, -4px 4px 0 #0a2350, 0 16px 28px rgba(0,0,0,.4); }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-8px) rotate(1deg); } }
+  @media (prefers-reduced-motion: reduce) { .logo { animation: none; } }
+  .title-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; max-width: 640px; margin: 0 auto 20px; }
+  .btn.big { font-size: 22px; padding: 14px; border-width: 4px; border-radius: 16px; box-shadow: 0 6px 0 var(--edge); }
+  .btn.big#t-play { grid-column: span 3; font-size: 30px; }
+  .title-buttons .btn.big:not(#t-play) { font-size: 17px; }
+  .btn.orange { background: linear-gradient(#ffb84d, #f76707); }
+  /* Kartenauswahl */
+  .maps-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .maps-title { margin: 0; font-size: 32px; color: #ffe066; }
+  #maps-profile { font-weight: 900; background: rgba(10,35,80,.55); border: 3px solid #0a2350; border-radius: 12px; padding: 6px 12px; }
+  .map-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .map-tab { border: 3px solid #0a2350; border-radius: 12px; font-weight: 900; font-size: 17px; padding: 8px 18px; color: #fff; box-shadow: 0 4px 0 #0a2350; opacity: .75; }
+  .map-tab.on { opacity: 1; transform: translateY(-2px); outline: 3px solid #fff; }
+  .map-tab small { display: block; font-size: 11px; opacity: .9; }
+  .map-card { position: relative; }
+  .map-card.locked { cursor: default; }
+  .map-card.locked canvas { filter: grayscale(1) brightness(.6); }
+  .lock { position: absolute; inset: 8px 8px auto 8px; aspect-ratio: 300/195; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 18px; text-shadow: 0 2px 0 #000; }
+  .lock b { font-size: 34px; }
+  .mode-medals { display: flex; gap: 3px; margin: 4px 2px 0; }
+  .mm { width: 12px; height: 12px; border-radius: 3px; background: rgba(0,0,0,.12); border: 1px solid rgba(0,0,0,.2); }
+  .mm.won { background: #be4bdb; border-color: #5f3dc4; }
+  .mode.locked { opacity: .45; }
+  /* Spezialgebäude */
+  #bld-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 14px; text-align: left; }
+  .bld { display: flex; gap: 10px; align-items: center; background: rgba(0,20,70,.35); border: 3px solid var(--edge); border-radius: 14px; padding: 8px 10px; }
+  .bld-icon { font-size: 34px; }
+  .bld-body { flex: 1; font-size: 13px; }
+  .bld-body b { font-size: 15px; color: #ffe066; }
+  .bld-pips { display: flex; gap: 3px; margin: 3px 0; }
+  .bld-pips span { width: 14px; height: 8px; border-radius: 4px; background: rgba(0,0,0,.35); border: 1px solid var(--edge); }
+  .bld-pips span.on { background: #8ce99a; }
+  .lockrank { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000; background: rgba(0,0,0,.35); border-radius: 9px; }
+
+  /* ---------- Buttons ---------- */
+  .btn { border: 3px solid var(--edge); border-radius: 12px; background: linear-gradient(#69db7c, #2f9e44); color: #fff; font-weight: 900; font-size: 16px;
+    padding: 8px 14px; box-shadow: 0 4px 0 var(--edge); text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+  .btn.small { font-size: 13px; padding: 4px 10px; border-width: 2px; box-shadow: 0 3px 0 var(--edge); background: linear-gradient(#74c0fc, #1c7ed6); }
+  .btn.sell { width: 100%; margin-top: 8px; background: linear-gradient(#ffa8a8, #e03131); }
+  .btn.blue { background: linear-gradient(#74c0fc, #1c7ed6); }
+
+  /* ---------- Spiel ---------- */
+  #game { position: absolute; inset: 0; display: flex; }
+  #stage { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; background: radial-gradient(ellipse at center, #1c6fd0, #0a2350); min-width: 0; }
+  #game-canvas { display: block; border-radius: 6px; box-shadow: 0 0 0 4px var(--edge), 0 10px 30px rgba(0,0,0,.5); cursor: crosshair; }
+  #pause-banner { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; background: rgba(6,42,51,.8); padding: 6px 20px; border-radius: 12px; pointer-events: none; }
+  #panel { width: 300px; flex-shrink: 0; background: linear-gradient(var(--panel), var(--panel2)); border-left: 4px solid var(--edge); display: flex; flex-direction: column; padding: 10px; gap: 8px; overflow-y: auto; }
+  .hud { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .stat.stars span { color: #ffe066; }
+  .stat { background: rgba(0,20,70,.35); border: 2px solid var(--edge); border-radius: 10px; padding: 4px 8px; font-weight: 900; font-size: 20px; display: flex; align-items: center; gap: 6px; }
+  .stat.round { grid-column: span 3; font-size: 16px; justify-content: space-between; }
+  .stat.money span { color: var(--gold); } .stat.lives span { color: #ff8787; }
+  #map-label { font-size: 12px; opacity: .8; font-weight: 700; }
+  .shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .shop-item { position: relative; background: linear-gradient(#e6c48a, #b98a4f); border: 3px solid var(--edge); border-radius: 12px; padding: 2px 2px 4px; color: #fff; box-shadow: 0 3px 0 var(--edge); }
+  .shop-item canvas { width: 56px; height: 56px; display: block; margin: 0 auto; }
+  .shop-item:hover { filter: brightness(1.1); }
+  .shop-item.active { background: linear-gradient(#ffe066, #f08c00); outline: 3px solid #fff; }
+  .shop-item.poor { filter: grayscale(.8) brightness(.7); }
+  .shop-item.locked { opacity: .45; }
+  .shop-item.power { background: linear-gradient(#b197fc, #6741d9); }
+  .shop-price.star { color: #ffe066; }
+  /* Profil / Tagesaufgabe / Erfolge */
+  #profile-bar { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+  .rank { display: flex; align-items: center; gap: 10px; background: rgba(10,35,80,.55); border: 3px solid #0a2350; border-radius: 14px; padding: 6px 14px 6px 6px; }
+  .rank-badge { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a0, #ffb31a 55%, #d9480f); border: 3px solid #0a2350; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: #5a2a00; }
+  .xpbar { width: 150px; height: 10px; border-radius: 99px; background: rgba(0,0,0,.4); border: 2px solid #0a2350; overflow: hidden; margin: 3px 0 1px; }
+  .xpbar span { display: block; height: 100%; background: linear-gradient(90deg, #8ce99a, #2fbf4a); }
+  .rank small { font-size: 11px; opacity: .85; }
+  .pstat { background: rgba(10,35,80,.55); border: 3px solid #0a2350; border-radius: 14px; padding: 10px 14px; font-size: 15px; }
+  .pstat b { color: #ffe066; font-size: 18px; }
+  #daily-box { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: linear-gradient(#ffb84d, #f76707); color: #fff; border: 4px solid #0a2350; border-radius: 16px; padding: 10px 14px; margin: 0 0 18px; box-shadow: 0 6px 0 #0a2350; }
+  .daily-head { display: flex; flex-direction: column; }
+  .daily-tag { font-weight: 900; font-size: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .daily-date { font-size: 12px; opacity: .9; }
+  .daily-body { flex: 1; font-size: 14px; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  .daily-towers { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+  .mini canvas { width: 30px; height: 30px; display: block; }
+  #mode-buttons { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 8px 0 4px; }
+  .mode { border: 2px solid var(--edge); border-radius: 99px; background: rgba(0,20,70,.4); color: #fff; font-weight: 800; font-size: 13px; padding: 4px 10px; }
+  .mode.on { background: linear-gradient(#ffe066, #f08c00); color: #3d2a00; }
+  #mode-desc { font-size: 13px; opacity: .9; min-height: 18px; margin-bottom: 6px; }
+  #ach-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: left; max-height: 60vh; overflow-y: auto; margin-bottom: 12px; }
+  .ach { display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.25); border: 2px solid var(--edge); border-radius: 10px; padding: 6px 8px; font-size: 13px; opacity: .6; }
+  .ach.got { opacity: 1; background: linear-gradient(rgba(255,224,102,.35), rgba(240,140,0,.3)); }
+  .ach-icon { font-size: 22px; }
+  #toasts { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 30; pointer-events: none; }
+  .toast { background: linear-gradient(#ffe066, #f08c00); color: #3d2a00; border: 3px solid #0a2350; border-radius: 14px; padding: 8px 16px; box-shadow: 0 4px 0 #0a2350; display: flex; flex-direction: column; align-items: center; min-width: 240px; transition: opacity .5s, transform .5s; }
+  .toast b { font-size: 16px; } .toast span { font-size: 13px; }
+  .toast.out { opacity: 0; transform: translateY(-10px); }
+  .shop-label { font-size: 12px; font-weight: 900; text-shadow: 0 1px 0 #000, 0 0 3px #000; }
+  .shop-price { font-size: 13px; font-weight: 900; color: var(--gold); text-shadow: 0 1px 0 #000, 0 0 3px #000; }
+  .hk { position: absolute; top: 2px; left: 5px; font-size: 10px; opacity: .8; }
+  #info { background: rgba(0,20,70,.35); border: 2px solid var(--edge); border-radius: 12px; padding: 8px; min-height: 150px; flex: 1; }
+  .info-title { font-weight: 900; font-size: 16px; color: #ffe066; margin-bottom: 4px; }
+  .info-desc { font-size: 13px; line-height: 1.35; margin: 4px 0; }
+  .dim { opacity: .75; }
+  .info-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 6px; }
+  .paths { display: flex; flex-direction: column; gap: 6px; }
+  .upgrade { text-align: left; border: 3px solid var(--edge); border-radius: 10px; padding: 6px 8px; color: #fff; position: relative; box-shadow: 0 3px 0 var(--edge); }
+  .upgrade { background: linear-gradient(color-mix(in srgb, var(--pc) 70%, #fff), color-mix(in srgb, var(--pc) 75%, #000)); padding: 5px 8px; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .tab { border: 2px solid var(--edge); border-radius: 8px; background: rgba(0,20,70,.35); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 0; }
+  .tab.on { background: linear-gradient(#ffe066, #f08c00); color: #3d2a00; }
+  .ctrl { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  #abilities { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 70%; }
+  .ability { position: relative; width: 62px; height: 70px; border: 3px solid var(--edge); border-radius: 12px; background: linear-gradient(#495057, #212529); padding: 0; overflow: hidden; box-shadow: 0 3px 0 var(--edge); }
+  .ability canvas { width: 46px; height: 46px; display: block; margin: 2px auto 0; }
+  .ability .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); pointer-events: none; }
+  .ability.ready { background: linear-gradient(#ffe066, #f08c00); animation: glow 1s infinite alternate; }
+  .ab-name { font-size: 9px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 #000; white-space: nowrap; overflow: hidden; }
+  @keyframes glow { from { box-shadow: 0 3px 0 var(--edge), 0 0 4px #ffe066; } to { box-shadow: 0 3px 0 var(--edge), 0 0 16px #ffe066; } }
+  @media (prefers-reduced-motion: reduce) { .ability.ready { animation: none; } }
+  .water-tag { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: #1c7ed6; color: #fff; }
+  .upgrade:disabled { cursor: default; filter: grayscale(.6) brightness(.75); }
+  .upgrade.poor .up-cost { color: #ff8787; }
+  .up-name { font-weight: 900; font-size: 13px; text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+  .up-desc { font-size: 12px; text-shadow: 0 1px 0 rgba(0,0,0,.5); padding-right: 50px; }
+  .up-cost { position: absolute; right: 8px; bottom: 6px; font-weight: 900; font-size: 15px; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000; }
+  .pips { position: absolute; right: 8px; top: 6px; display: flex; gap: 3px; }
+  .pip { width: 10px; height: 10px; border-radius: 50%; background: rgba(0,0,0,.3); border: 1.5px solid var(--edge); }
+  .pip.on { background: #fff; box-shadow: 0 0 4px #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .chip { font-size: 11px; font-weight: 800; padding: 2px 7px 2px 16px; border-radius: 99px; background: rgba(255,255,255,.12); position: relative; }
+  .chip::before { content: ''; position: absolute; left: 5px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--c); border: 1px solid #000; }
+  .controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 6px; align-items: stretch; }
+  #btn-play { font-size: 20px; background: linear-gradient(#8ce99a, #2b8a3e); }
+  #btn-play.speed { background: linear-gradient(#ffd43b, #e67700); }
+  #btn-play span { font-size: 15px; }
+  .icon-btn { font-size: 18px; padding: 6px 0; background: linear-gradient(#74c0fc, #1c7ed6); }
+  .icon-btn.on { background: linear-gradient(#ffd43b, #e67700); }
+  .auto { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; }
+
+  /* ---------- Overlays ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(5,20,60,.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .modal { background: linear-gradient(#2a9cf0, #1259b8); border: 4px solid var(--edge); border-radius: 20px; padding: 22px 26px; min-width: 320px; max-width: 560px; text-align: center; box-shadow: 0 10px 0 var(--edge), 0 20px 50px rgba(0,0,0,.5); }
+  .modal h2 { margin: 0 0 12px; font-size: 32px; color: #ffe066; }
+  .modal p { line-height: 1.45; }
+  #diff-buttons { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+  #diff-buttons .btn { display: flex; flex-direction: column; font-size: 20px; }
+  #diff-buttons small { font-size: 13px; opacity: .9; }
+  .diff-easy { background: linear-gradient(#8ce99a, #2b8a3e) !important; }
+  .diff-medium { background: linear-gradient(#ffd43b, #e67700) !important; }
+  .diff-hard { background: linear-gradient(#ff8787, #c92a2a) !important; }
+  .end-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .overlay.lost .modal h2 { color: #ff8787; }
+  .help { text-align: left; font-size: 14px; max-height: 70vh; overflow-y: auto; }
+  .help h3 { color: #ffe066; margin: 12px 0 4px; }
+  .help ul { margin: 4px 0; padding-left: 18px; }
+  .help td { padding: 2px 8px 2px 0; vertical-align: top; }
+
+  @media (max-width: 900px) { #panel { width: 240px; } .shop-item canvas { width: 44px; height: 44px; } }
+</style>
+</head>
+<body>
+  <!-- Hauptmenü -->
+  <div id="title">
+    <canvas id="title-bg"></canvas>
+    <div class="title-inner">
+      <h1 class="logo">Schildi's</h1>
+      <div class="subtitle outline">Schildkröten gegen Quallen</div>
+      <div id="profile-bar"></div>
+      <div class="title-buttons">
+        <button class="btn big" id="t-play">▶ Spielen</button>
+        <button class="btn big orange" id="t-build">🏗️ Spezialgebäude</button>
+        <button class="btn big blue" id="t-ach">🏆 Erfolge</button>
+        <button class="btn big blue" id="t-help">❓ So wird gespielt</button>
+      </div>
+      <div id="daily-box"></div>
+    </div>
+  </div>
+
+  <!-- Kartenauswahl -->
+  <div id="menu" class="hidden">
+    <div class="menu-inner">
+      <div class="maps-top"><button class="btn blue" id="maps-back">← Hauptmenü</button><h2 class="maps-title outline">Karte wählen</h2><div id="maps-profile"></div></div>
+      <div id="map-tabs" class="map-tabs"></div>
+      <div id="map-grid"></div>
+    </div>
+  </div>
+
+  <!-- Spiel -->
+  <div id="game" class="hidden">
+    <div id="stage">
+      <canvas id="game-canvas"></canvas>
+      <div id="pause-banner" class="hidden outline">Pause</div>
+      <div id="abilities"></div>
+    </div>
+    <aside id="panel">
+      <div class="hud">
+        <div class="stat lives outline">❤️ <span id="lives">0</span></div>
+        <div class="stat money outline">🪙 <span id="money">0</span></div>
+        <div class="stat stars outline" title="Seesterne für Extras">★ <span id="stars">0</span></div>
+        <div class="stat round outline"><span>Runde <span id="round">1</span></span><span id="map-label"></span></div>
+      </div>
+      <div id="tabs" class="tabs"></div>
+      <div id="shop" class="shop"></div>
+      <div id="info"></div>
+      <div class="controls">
+        <button class="btn" id="btn-play">▶ <span>Start</span></button>
+        <button class="btn icon-btn" id="btn-pause" title="Pause (P)">⏸</button>
+        <button class="btn icon-btn" id="btn-sound" title="Ton">🔊</button>
+        <button class="btn icon-btn" id="btn-menu" title="Menü">☰</button>
+      </div>
+      <label class="auto outline"><input type="checkbox" id="chk-auto"> Nächste Runde automatisch starten</label>
+    </aside>
+  </div>
+
+  <!-- Schwierigkeit -->
+  <div id="diff-modal" class="overlay hidden">
+    <div class="modal">
+      <h2 id="diff-title" class="outline">Karte</h2>
+      <div>Spielmodus:</div>
+      <div id="mode-buttons"></div>
+      <div id="mode-desc"></div>
+      <div>Wähle die Schwierigkeit:</div>
+      <div id="diff-buttons"></div>
+      <button class="btn small" id="diff-close">Zurück</button>
+    </div>
+  </div>
+
+  <!-- Spielende -->
+  <div id="end-modal" class="overlay hidden">
+    <div class="modal">
+      <h2 id="end-title" class="outline">Ende</h2>
+      <p id="end-text"></p>
+      <div class="end-buttons">
+        <button class="btn" id="btn-end-free">Weiterspielen (Freispiel)</button>
+        <button class="btn blue" id="btn-end-retry">Nochmal</button>
+        <button class="btn blue" id="btn-end-menu">Kartenauswahl</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spezialgebäude -->
+  <div id="bld-modal" class="overlay hidden">
+    <div class="modal" style="max-width:720px">
+      <h2 class="outline">Spezialgebäude</h2>
+      <p>Dauerhafte Boni für alle Spiele. Bezahlt wird mit Seesternen ★.</p>
+      <div id="bld-list"></div>
+      <button class="btn" id="bld-close">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Erfolge -->
+  <div id="ach-modal" class="overlay hidden">
+    <div class="modal" style="max-width:640px">
+      <h2 class="outline">Erfolge</h2>
+      <div id="ach-list"></div>
+      <button class="btn" id="ach-close">Schließen</button>
+    </div>
+  </div>
+  <div id="toasts"></div>
+
+  <!-- Hilfe -->
+  <div id="help-modal" class="overlay hidden">
+    <div class="modal">
+      <h2 class="outline">So wird gespielt</h2>
+      <div class="help">
+        <p>Quallen schwimmen den Pfad entlang. Jede, die durchkommt, kostet Leben. Stelle Schildkröten neben den Pfad, damit sie die Quallen zerplatzen lassen.</p>
+        <h3>Quallen</h3>
+        <ul>
+          <li>Jeder Treffer entfernt eine Schicht: <b>Rosa → Gelb → Grün → Blau → Rot</b>. Je höher die Schicht, desto schneller.</li>
+          <li><b>Schatten</b>quallen sind immun gegen Explosionen, <b>Schnee</b>quallen gegen Frost, <b>Panzer</b>quallen gegen Spitzes und Frost.</li>
+          <li><b>Getarnte</b> Quallen (🌿) sehen nur Schildkröten mit Tarnerkennung. <b>Herz</b>-Quallen wachsen nach.</li>
+          <li>Das <b>Schattenschiff</b> ist getarnt, schnell und immun gegen Spitzes und Explosionen.</li>
+          <li><b>Quallenschiffe</b> sind riesig, haben viele Lebenspunkte und setzen beim Zerplatzen weitere Quallen frei.</li>
+        </ul>
+        <h3>Steuerung</h3>
+        <table>
+          <tr><td><b>1–6</b></td><td>Schildkröte aus dem aktuellen Reiter wählen (Shift+Klick: mehrere)</td></tr>
+          <tr><td><b>Leertaste</b></td><td>Runde starten / Tempo umschalten</td></tr>
+          <tr><td><b>Q / W / E</b></td><td>Pfad 1 / 2 / 3 verbessern</td></tr>
+          <tr><td><b>Tab</b></td><td>Zielmodus wechseln</td></tr>
+          <tr><td><b>Entf</b></td><td>Verkaufen</td></tr>
+          <tr><td><b>P / Esc</b></td><td>Pause / Auswahl aufheben</td></tr>
+        </table>
+        <h3>Verbesserungen</h3>
+        <p>Jede Schildkröte hat <b>drei Pfade mit je vier Stufen</b>. Du kannst zwei Pfade nutzen, aber nur einer darf über Stufe 2 hinaus. Mit jedem Upgrade verändert sich das Aussehen: neue Waffen, Helme, Rucksäcke und Auren.</p>
+        <h3>Besondere Türme</h3>
+        <ul>
+          <li><b>Floß</b>: nur auf Wasserflächen. <b>Heli</b>: fliegt, verfolgt Quallen oder folgt der Maus. <b>Flieger</b>: kreist über der Karte.</li>
+          <li><b>Mörser</b>: schießt auf einen frei wählbaren Zielpunkt. <b>Stachelfabrik</b>: legt Stachelhaufen auf den Pfad. <b>Dorf</b>: stärkt Türme in der Nähe.</li>
+          <li>Viele Stufe-4-Upgrades schalten eine <b>Fähigkeit</b> frei. Sie erscheint unten links auf der Karte.</li>
+        </ul>
+        <h3>Extras und Seesterne ★</h3>
+        <p>Im Reiter <b>Extras</b> gibt es Stachelstraße, Klebefalle, Kugelfisch-Bombe, Schiffsmine, Eiswelle, Perlenregen und den Schildkrötensturm. Sie kosten Seesterne. Die verdienst du mit Siegen, Rangaufstiegen, Erfolgen und der täglichen Herausforderung.</p>
+        <h3>Rang, Freischaltungen und Spezialgebäude</h3>
+        <p>Mit jeder zerplatzten Qualle sammelst du Erfahrung. Neue Ränge schalten neue Schildkröten und schwierigere Karten frei. Spielmodi einer Karte öffnen sich, sobald du die Karte einmal gewonnen hast. Spezialgebäude im Hauptmenü geben dauerhafte Boni.</p>
+        <h3>Spielmodi</h3>
+        <ul>
+          <li><b>Apokalypse</b>: Runden ohne Pause. <b>Ebbe</b>: 20.000 Perlen, kein Einkommen, Runden 31–50.</li>
+          <li><b>Halbe Perlen</b>, <b>Gegenströmung</b> (Pfad rückwärts) und <b>Nur Primär</b>. Schwerere Modi geben mehr Seesterne.</li>
+        </ul>
+      </div>
+      <button class="btn" id="help-close">Los geht's!</button>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/extras.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
