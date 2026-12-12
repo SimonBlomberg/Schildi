@@ -271,10 +271,16 @@ function sellTower(tw) {
 }
 
 const TARGET_MODES = ['first', 'last', 'strong', 'close'];
-const TARGET_NAMES = { first: 'Erste', last: 'Letzte', strong: 'Stärkste', close: 'Nächste', mouse: 'Maus' };
+const TARGET_NAMES = { first: 'Erste', last: 'Letzte', strong: 'Stärkste', close: 'Nächste', mouse: 'Maus/Finger', aim: 'Fixiert' };
+// Fester Zielpunkt für Türme, die man selbst ausrichten kann (Gatling, Strahlen)
+function aimPoint(tw) {
+  if (tw.target === 'mouse' && G.mouse.in) return { x: G.mouse.x, y: G.mouse.y };
+  if (tw.target === 'aim' && tw.aim) return tw.aim;
+  return null;
+}
 const HELI_MODES = ['patrol', 'follow', 'lock'];
 const HELI_NAMES = { patrol: 'Verfolgen', follow: 'Maus folgen', lock: 'Fixiert' };
-function targetModes(tw) { return TOWERS[tw.key].base.mouseAim ? TARGET_MODES.concat('mouse') : TARGET_MODES; }
+function targetModes(tw) { return TOWERS[tw.key].base.mouseAim ? TARGET_MODES.concat('mouse', 'aim') : TARGET_MODES; }
 
 function onScreen(e) { return e.x > -10 && e.x < W + 10 && e.y > -10 && e.y < H + 10; }
 function findTarget(tw, range, a) {
@@ -344,13 +350,14 @@ function fire(tw, a0, target, range) {
   switch (a.kind) {
     case 'proj': {
       let base;
-      if (tw.target === 'mouse' && a0 === tw.stats && G.mouse.in) base = Math.atan2(G.mouse.y - oy, G.mouse.x - ox);
+      const ap = a0 === tw.stats ? aimPoint(tw) : null;
+      if (ap) base = Math.atan2(ap.y - oy, ap.x - ox);
       else base = Math.atan2(target.y - oy, target.x - ox);
       const n = a.count || 1;
       for (let c = 0; c < n; c++) {
         let ang = base + (c - (n - 1) / 2) * (a.spread || 0);
         if (a.jitter) ang += (Math.random() - 0.5) * a.jitter;
-        spawnProj(tw, a, ox, oy, ang, tw.target === 'mouse' ? 900 : range);
+        spawnProj(tw, a, ox, oy, ang, ap ? 900 : range);
       }
       break;
     }
@@ -409,7 +416,8 @@ function fire(tw, a0, target, range) {
       break;
     }
     case 'beam': {
-      const ang = tw.target === 'mouse' && G.mouse.in ? Math.atan2(G.mouse.y - tw.oy, G.mouse.x - tw.ox) : Math.atan2(target.y - tw.oy, target.x - tw.ox);
+      const bp = aimPoint(tw) || target;
+      const ang = Math.atan2(bp.y - tw.oy, bp.x - tw.ox);
       const len = Math.max(range, 400), x2 = tw.ox + Math.cos(ang) * len, y2 = tw.oy + Math.sin(ang) * len;
       const A = { x: tw.ox, y: tw.oy }, B = { x: x2, y: y2 };
       const hits = G.enemies.filter(e => !e.dead && distToSeg(e.x, e.y, A, B) < ENEMIES[e.t].size + 6)
@@ -525,7 +533,7 @@ function updateTower(tw, dt) {
     else if (a.kind === 'drop') { if (!anyEnemy || distToPaths(G.paths, tw.ox, tw.oy) > 30) { tw.timers[i] = 0; continue; } target = true; }
     else if (a.kind === 'push' || a.kind === 'hook') { target = findShip(tw.ox, tw.oy, range); }
     else if (a.kind === 'mortar') { target = findTarget(tw, 5000, a) || (anyEnemy && tw.aim && !a.autoAim ? tw.aim : null); }
-    else if (tw.target === 'mouse' && i === 0 && G.mouse.in && anyEnemy) target = { x: G.mouse.x, y: G.mouse.y };
+    else if (i === 0 && anyEnemy && aimPoint(tw)) target = aimPoint(tw);
     else target = findTarget(tw, range, a);
     if (!target) { tw.timers[i] = 0; continue; }
     tw.timers[i] = a.rate * rateMul;

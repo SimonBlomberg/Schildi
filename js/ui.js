@@ -63,7 +63,6 @@ const UI = {
     canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (G) { G.placing = null; G.aiming = null; G.placingPower = null; G.selected = null; this.showTowerInfo(null); } });
     window.addEventListener('keydown', e => this.onKey(e));
     window.addEventListener('resize', () => this.resize());
-    this.startTitleAnim();
   },
 
   toGame(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; },
@@ -71,10 +70,14 @@ const UI = {
   // ----- Menü -----
   buildProfile() {
     const P = Profile.d, r = Profile.rank(), lo = r > 1 ? Profile.need(r - 1) : 0, hi = Profile.need(r);
-    const pct = Math.round((P.xp - lo) / (hi - lo) * 100);
-    const done = ACHIEVEMENTS.filter(a => P.ach[a.id]).length;
-    $('profile-bar').innerHTML = `<div class="rank"><div class="rank-badge">${r}</div><div><b>Rang ${r}</b><div class="xpbar"><span style="width:${pct}%"></span></div><small>${P.xp - lo} / ${hi - lo} EP</small></div></div>
-      <div class="pstat">★ <b>${P.stars}</b> Seesterne</div><div class="pstat">🪸 <b>${P.coral || 0}</b> Korallen</div><div class="pstat">🏆 <b>${done}</b> / ${ACHIEVEMENTS.length} Erfolge</div>`;
+    const pct = Math.max(3, Math.round((P.xp - lo) / (hi - lo) * 100));
+    $('hub-rank').textContent = r;
+    $('hub-xpfill').style.width = pct + '%';
+    $('hub-xptext').textContent = `${(P.xp - lo).toLocaleString('de-DE')} / ${(hi - lo).toLocaleString('de-DE')} EP`;
+    $('hub-coral').textContent = (P.coral || 0).toLocaleString('de-DE');
+    $('hub-stars').textContent = P.stars.toLocaleString('de-DE');
+    const dc = dailyChallenge();
+    $('daily-badge').classList.toggle('hidden', !!P.daily[dc.key]);
   },
   buildDaily() {
     const dc = dailyChallenge(), done = Profile.d.daily[dc.key], m = MAPS[dc.mapIdx];
@@ -135,37 +138,7 @@ const UI = {
     $('game').classList.add('hidden'); $('title').classList.add('hidden'); $('menu').classList.remove('hidden');
   },
   showMenu() { this.showMaps(); },
-  startTitleAnim() {
-    const c = $('title-bg'), x = c.getContext('2d');
-    const jellies = [], kinds = ['red', 'blue', 'green', 'yellow', 'pink', 'rainbow', 'white', 'zebra'];
-    for (let i = 0; i < 14; i++) jellies.push({ t: kinds[i % kinds.length], fx: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.03, seed: Math.random() * 10, s: 1.4 + Math.random() * 1.2 });
-    const turtles = ['dart', 'boomer', 'wizard', 'super'].map((k, i) => ({ k, y: 0.2 + i * 0.2, x: Math.random(), v: 0.03 + Math.random() * 0.02, tiers: [i % 3 === 0 ? 3 : 0, i % 3 === 1 ? 3 : 0, i % 3 === 2 ? 3 : 0] }));
-    let last = performance.now();
-    const frame = now => {
-      const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      if (!$('title').classList.contains('hidden')) {
-        const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
-        if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-        x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
-        const t = now / 1000;
-        x.globalAlpha = 0.5;
-        for (const j of jellies) {
-          j.y -= j.v * dt; if (j.y < -0.1) { j.y = 1.1; j.fx = Math.random(); }
-          x.save(); x.translate(j.fx * w + Math.sin(t + j.seed) * 20, j.y * h); x.scale(j.s, j.s);
-          drawJelly(x, { t: j.t, x: 0, y: 0, seed: j.seed, hp: 1, frozen: 0, slowT: 0 }, t); x.restore();
-        }
-        x.globalAlpha = 0.85;
-        for (const tu of turtles) {
-          tu.x += tu.v * dt; if (tu.x > 1.15) tu.x = -0.15;
-          x.save(); x.translate(tu.x * w, tu.y * h + Math.sin(t * 1.5 + tu.y * 9) * 12); x.scale(1.6, 1.6);
-          drawTurtle(x, 0, 0, 0, tu.k, tu.tiers, t, { noPips: true, noShadow: true, seed: tu.y * 10 }); x.restore();
-        }
-        x.globalAlpha = 1;
-      }
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  },
+
   pickDifficulty(i) {
     $('diff-title').textContent = MAPS[i].name;
     const mb = $('mode-buttons'); mb.innerHTML = '';
@@ -290,7 +263,7 @@ const UI = {
     const def = TOWERS[tw.key];
     let ctrl = '';
     if (def.air === 'heli') ctrl += `<button class="btn small" id="ti-heli">Flug: ${HELI_NAMES[tw.heliMode]}</button>`;
-    if (tw.key === 'mortar') ctrl += `<button class="btn small" id="ti-aim">${G.aiming === tw ? 'Klicke Ziel…' : 'Ziel setzen'}</button>`;
+    if (tw.key === 'mortar' || TOWERS[tw.key].base.mouseAim) ctrl += `<button class="btn small" id="ti-aim">${G.aiming === tw ? (this.touch ? 'Tippe Ziel…' : 'Klicke Ziel…') : tw.key === 'mortar' ? 'Ziel setzen' : '🎯 Richtung'}</button>`;
     if (!['farm', 'village', 'spikes', 'mortar'].includes(tw.key)) ctrl += `<button class="btn small" id="ti-target">Ziel: ${TARGET_NAMES[tw.target]}</button>`;
     let html = `<div class="info-title">${def.name}</div><div class="info-row"><span>Zerplatzt: <b id="ti-pops">${tw.pops}</b></span><span class="ctrl">${ctrl}</span></div><div class="paths">`;
     for (let p = 0; p < 3; p++) {
@@ -426,7 +399,11 @@ const UI = {
   },
   actAt(x, y, shift) {
     const p = { x, y }, e = { shiftKey: shift };
-    if (G.aiming) { G.aiming.aim = { x: p.x, y: p.y }; const tw = G.aiming; G.aiming = null; this.showTowerInfo(tw); return; }
+    if (G.aiming) {
+      const tw = G.aiming; tw.aim = { x: p.x, y: p.y }; G.aiming = null;
+      if (tw.key !== 'mortar') { tw.target = 'aim'; tw.ang = Math.atan2(p.y - tw.oy, p.x - tw.ox); }
+      this.showTowerInfo(tw); return;
+    }
     if (G.placingPower) {
       const k = G.placingPower;
       if (usePower(k, p.x, p.y) && (!e.shiftKey || Profile.d.stars < POWERS[k].stars)) { G.placingPower = null; this.sig = ''; this.showTowerInfo(null); }
@@ -513,6 +490,7 @@ function drawFrame() {
     drawRange(plane ? sel.cx : sel.ox, plane ? sel.cy : sel.oy, plane ? 130 : sel.stats.range * (sel.stats.kind === 'village' ? 1 : (sel.mods.range || 1)), true);
   }
   if (sel && sel.key === 'mortar' && sel.aim && !sel.stats.autoAim) drawCross(sel.aim.x, sel.aim.y, sel.stats.blast + sel.stats.spread);
+  if (sel && sel.key !== 'mortar' && sel.target === 'aim' && sel.aim) { ctx.save(); ctx.strokeStyle = 'rgba(255,80,80,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(sel.ox, sel.oy); ctx.lineTo(sel.aim.x, sel.aim.y); ctx.stroke(); ctx.restore(); drawCross(sel.aim.x, sel.aim.y, 12); }
   for (const e of G.enemies) if (ENEMIES[e.t].ship) drawShip(ctx, e, t);
   for (const e of G.enemies) if (!ENEMIES[e.t].ship) drawJelly(ctx, e, t);
   const thrown = new Set();
@@ -556,7 +534,10 @@ function drawFrame() {
     ctx.globalAlpha = 0.85; ctx.fillStyle = ok ? 'rgba(255,255,255,0.3)' : 'rgba(255,80,80,0.35)'; ctx.strokeStyle = ok ? '#fff' : '#ff6b6b'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(G.mouse.x, G.mouse.y, 20, 0, TAU); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  if (G.aiming && G.mouse.in) drawCross(G.mouse.x, G.mouse.y, G.aiming.stats.blast + G.aiming.stats.spread);
+  if (G.aiming && G.mouse.in) {
+    if (G.aiming.key === 'mortar') drawCross(G.mouse.x, G.mouse.y, G.aiming.stats.blast + G.aiming.stats.spread);
+    else { ctx.save(); ctx.strokeStyle = 'rgba(255,80,80,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(G.aiming.ox, G.aiming.oy); ctx.lineTo(G.mouse.x, G.mouse.y); ctx.stroke(); ctx.restore(); drawCross(G.mouse.x, G.mouse.y, 14); }
+  }
 }
 function selRing(x, y, r) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, r + 6, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
 function drawCross(x, y, r) {

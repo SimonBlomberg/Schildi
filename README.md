@@ -24,6 +24,11 @@ Auf dem Handy läuft es im Browser, am besten im Querformat: Tippe eine Schildkr
 - Schildi-Akademie: Skills pro Schildkröte und eine goldene Meisterstufe 5 in jedem Upgrade-Pfad
 - Rang mit Freischaltungen, Medaillen, 17 Erfolge und eine tägliche Herausforderung
 
+## Bedienung
+
+- Hauptmenü als Insel: Akademie-Hütte, Stadttor, Statue (Spielen) und Schatzkiste (Tagesaufgabe) sind antippbar
+- Gatling: Zielmodus „Fixiert“ über den Knopf „🎯 Richtung“, oder „Maus/Finger“
+
 ## Aufbau
 
 - `index.html`: Oberfläche und Stile
@@ -32,6 +37,7 @@ Auf dem Handy läuft es im Browser, am besten im Querformat: Tippe eine Schildkr
 - `js/game.js`: Spiellogik
 - `js/extras.js`: Modi, Extras, Profil, Erfolge, Freischaltungen, Stadt-Gebäude, Skills, Meisterstufe
 - `js/city.js`: Stadtansicht und Akademie
+- `js/hub.js`: Hauptmenü-Szene
 - `js/ui.js`: Menüs, Shop, Eingabe und Hauptschleife
 
 Reines HTML5-Canvas und JavaScript, ohne Build-Schritt und ohne Abhängigkeiten.
