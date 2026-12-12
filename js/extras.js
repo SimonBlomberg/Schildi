@@ -47,7 +47,9 @@ const Profile = {
   load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem('quallentd_profile') || 'null'); } catch (e) { }
-    this.d = Object.assign({ xp: 0, stars: 25, stats: {}, ach: {}, daily: {}, wins: {} }, d || {});
+    this.d = Object.assign({ xp: 0, stars: 25, stats: {}, ach: {}, daily: {}, wins: {}, bld: {}, skills: {}, coral: 60 }, d || {});
+    const b = this.d.bld;
+    if (!b.hall) b.hall = Math.max(1, ...Object.values(b).map(v => +v || 0));
     return this.d;
   },
   save() { try { localStorage.setItem('quallentd_profile', JSON.stringify(this.d)); } catch (e) { } },
@@ -55,7 +57,7 @@ const Profile = {
   need(r) { return Math.round(400 * Math.pow(r, 1.75)); }, // XP gesamt für Rang r+1
   addXp(n) {
     const before = this.rank();
-    this.d.xp += n;
+    this.d.xp += Math.round(n * (1 + 0.1 * bld('akademie')));
     const after = this.rank();
     if (after > before) {
       this.d.stars += 5 * (after - before);
@@ -114,7 +116,7 @@ function setupMode(opts) {
   if (mode === 'primary') G.allowed = TOWER_ORDER.filter(k => TOWERS[k].cat === 0);
   if (mode === 'ebbe') { G.money = 20000; G.round = 30; G.maxRound = 50; G.noIncome = true; }
   if (G.daily) { G.allowed = G.daily.allowed; G.maxRound = G.daily.rounds; G.money = G.daily.money; }
-  G.money += 150 * bld('bank'); G.lives += 20 * bld('lazarett'); G.startLives = G.lives;
+  G.money += 100 * bld('bank'); G.lives += 15 * bld('lazarett'); G.coralWon = 0; G.startLives = G.lives;
 }
 function earn(v) {
   if (G.noIncome) return 0;
@@ -135,6 +137,7 @@ function onEnemyPopped(e) {
 function onRoundEnd() {
   for (const a of ACHIEVEMENTS) if (a.stat === 'pops' && (Profile.d.stats.pops || 0) >= a.goal) Profile.unlock(a.id);
   Profile.addXp((G.sessionXp || 0) + G.round * 3); G.sessionXp = 0;
+  addCoral(1 + Math.floor(G.round / 20));
   if (G.round % 10 === 0) { Profile.d.stars += 1; addFx({ type: 'text', x: W / 2, y: 90, text: '+1 ★', life: 1.6, size: 20, color: '#ffe066' }); }
   Profile.save();
 }
@@ -150,8 +153,10 @@ function onWin() {
   Profile.d.wins[G.map.id] = true;
   if (Object.keys(Profile.d.wins).length >= 5) Profile.unlock('maps');
   if (G.daily && !Profile.d.daily[G.daily.key]) { Profile.d.daily[G.daily.key] = true; stars += 30; Profile.unlock('daily'); }
+  stars = Math.round(stars * (1 + 0.1 * bld('sternwarte')));
   Profile.d.stars += stars;
   G.starsWon = stars;
+  addCoral(Math.round(({ easy: 15, medium: 25, hard: 40 }[G.diffKey] || 15) * MODES[G.mode].mult));
   Profile.save();
 }
 
@@ -268,24 +273,102 @@ function unlocksAt(r) {
   return out;
 }
 
-// ---------- Spezialgebäude (dauerhafte Boni, mit Seesternen gekauft) ----------
+// ---------- Stadt-Gebäude (dauerhafte Boni, mit Korallen gebaut) ----------
+// ---------- Schildi-Stadt ----------
+// Gebäude der Stadt. Jede Stufe kostet Korallen; kein Gebäude darf höher sein als die Panzerhalle.
 const BUILDINGS = {
-  bank:     { name: 'Perlenbank', icon: '🏦', per: '+150 Startperlen', cost: [8, 16, 30] },
-  lazarett: { name: 'Riff-Lazarett', icon: '⛑️', per: '+20 Startleben', cost: [8, 16, 30] },
-  schmiede: { name: 'Korallenschmiede', icon: '⚒️', per: 'Primär-Schildkröten greifen 6 % schneller an', cost: [12, 24, 40] },
-  kaserne:  { name: 'Hafenkaserne', icon: '⚓', per: 'Militär-Schildkröten +6 % Reichweite', cost: [12, 24, 40] },
-  zauber:   { name: 'Zauberriff', icon: '🔮', per: 'Magie-Schildkröten +1 Durchschlag', cost: [12, 24, 40] },
-  markt:    { name: 'Muschelmarkt', icon: '🐚', per: 'Schildkröten und Upgrades 3 % günstiger', cost: [10, 20, 35] },
+  hall:       { name: 'Panzerhalle', icon: '🏛️', per: 'Herz der Stadt: erlaubt höhere Stufen bei allen Gebäuden', cost: [0, 60, 150, 300, 500], eff: lv => `Gebäude bis Stufe ${lv}` },
+  bank:       { name: 'Perlenbank', icon: '🏦', per: '+100 Startperlen', cost: [15, 35, 70, 120, 200], eff: lv => `+${100 * lv} Startperlen` },
+  lazarett:   { name: 'Riff-Lazarett', icon: '⛑️', per: '+15 Startleben', cost: [15, 35, 70, 120, 200], eff: lv => `+${15 * lv} Startleben` },
+  schmiede:   { name: 'Korallenschmiede', icon: '⚒️', per: 'Primär-Schildkröten 5 % schneller', cost: [20, 40, 80, 140, 220], eff: lv => `Primär +${5 * lv} % Tempo` },
+  kaserne:    { name: 'Hafenkaserne', icon: '🏰', per: 'Militär-Schildkröten +5 % Reichweite', cost: [20, 40, 80, 140, 220], eff: lv => `Militär +${5 * lv} % Reichweite` },
+  zauber:     { name: 'Zauberturm', icon: '🔮', per: 'Magie-Schildkröten +1 Durchschlag', cost: [20, 40, 80, 140, 220], eff: lv => `Magie +${lv} Durchschlag` },
+  markt:      { name: 'Muschelmarkt', icon: '🐚', per: 'Alles 2 % günstiger', cost: [20, 45, 90, 150, 240], eff: lv => `${2 * lv} % Rabatt` },
+  leuchtturm: { name: 'Leuchtturm', icon: '🗼', per: 'Fähigkeiten laden 6 % schneller', cost: [20, 40, 80, 140, 220], eff: lv => `Fähigkeiten −${6 * lv} % Abklingzeit` },
+  akademie:   { name: 'Schildi-Akademie', icon: '🎓', per: '+10 % Erfahrung. Schaltet Skills (ab Stufe 1) und Meisterstufen (ab Stufe 2) frei', cost: [25, 50, 100, 160, 250], eff: lv => `+${10 * lv} % EP` + (lv >= 2 ? ', Meisterstufen frei' : lv >= 1 ? ', Skills frei' : '') },
+  korallen:   { name: 'Korallenfarm', icon: '🪸', per: '+15 % Korallen aus jedem Spiel', cost: [15, 35, 70, 120, 200], eff: lv => `+${15 * lv} % Korallen` },
+  werft:      { name: 'Werft', icon: '⛵', per: 'Wasser-Schildkröten 6 % schneller und +4 % Reichweite', cost: [20, 40, 80, 140, 220], eff: lv => `Wasser +${6 * lv} % Tempo, +${4 * lv} % Reichweite` },
+  flugfeld:   { name: 'Flugfeld', icon: '🛩️', per: 'Luft-Schildkröten 6 % schneller', cost: [20, 40, 80, 140, 220], eff: lv => `Luft +${6 * lv} % Tempo` },
+  sternwarte: { name: 'Sternwarte', icon: '🔭', per: '+10 % Seesterne aus Siegen', cost: [25, 50, 100, 160, 250], eff: lv => `+${10 * lv} % Seesterne` },
 };
-function bld(k) { return (Profile.d.bld || {})[k] || 0; }
+const BUILDING_ORDER = Object.keys(BUILDINGS);
+function bld(k) { return ((Profile.d && Profile.d.bld) || {})[k] || 0; }
+function addCoral(n) {
+  n = Math.round(n * (1 + 0.15 * bld('korallen')));
+  Profile.d.coral = (Profile.d.coral || 0) + n;
+  if (typeof G !== 'undefined' && G) G.coralWon = (G.coralWon || 0) + n;
+  return n;
+}
+function buildState(k) {
+  const lv = bld(k), B = BUILDINGS[k], c = B.cost[lv];
+  if (c === undefined) return { state: 'max', lv };
+  if (k !== 'hall' && lv >= bld('hall')) return { state: 'locked', lv, cost: c, why: `Panzerhalle Stufe ${lv + 1} nötig` };
+  return { state: (Profile.d.coral || 0) >= c ? 'ok' : 'poor', lv, cost: c };
+}
 function buyBuilding(k) {
-  const lv = bld(k), c = BUILDINGS[k].cost[lv];
-  if (c === undefined || Profile.d.stars < c) return false;
-  Profile.d.stars -= c; Profile.d.bld = Profile.d.bld || {}; Profile.d.bld[k] = lv + 1; Profile.save();
+  const st = buildState(k);
+  if (st.state !== 'ok') return false;
+  Profile.d.coral -= st.cost; Profile.d.bld[k] = st.lv + 1; Profile.save();
   return true;
 }
-function applyBuildings(def, s) {
-  if (def.cat === 0 && s.rate) s.rate *= 1 - 0.06 * bld('schmiede');
-  if (def.cat === 1 && s.range && !s.global) s.range *= 1 + 0.06 * bld('kaserne');
-  if (def.cat === 2 && s.pierce) s.pierce += bld('zauber');
+
+// ---------- Akademie: Skills und Meisterstufe ----------
+const SKILLS = {
+  range:  { name: 'Weitblick', desc: '+8 % Reichweite', cost: 6 },
+  rate:   { name: 'Flinke Flossen', desc: '8 % schneller', cost: 8 },
+  pierce: { name: 'Harter Panzer', desc: '+1 Durchschlag', cost: 8 },
+  master: { name: 'Meisterstufe', desc: 'Schaltet eine 5. Upgrade-Stufe in jedem Pfad frei', cost: 30 },
+};
+function skill(k, s) { return !!(((Profile.d && Profile.d.skills) || {})[k] || {})[s]; }
+function skillState(k, s) {
+  if (skill(k, s)) return 'owned';
+  if (!towerUnlocked(k)) return 'rank';
+  const need = s === 'master' ? 2 : 1;
+  if (bld('akademie') < need) return 'acad';
+  return Profile.d.stars >= SKILLS[s].cost ? 'ok' : 'poor';
+}
+function buySkill(k, s) {
+  if (skillState(k, s) !== 'ok') return false;
+  Profile.d.stars -= SKILLS[s].cost;
+  (Profile.d.skills[k] = Profile.d.skills[k] || {})[s] = true;
+  Profile.save();
+  return true;
+}
+function masterUnlocked(k) { return skill(k, 'master'); }
+// Stufe 5 für jeden Pfad: verstärkt den fertigen Turm (wird nach allen Upgrades angewendet).
+for (const k of Object.keys(TOWERS)) {
+  const def = TOWERS[k];
+  def.paths.forEach((path, p) => {
+    if (path.length > 4) return;
+    const t4 = path[3];
+    path.push({ n: 'Meister: ' + t4.n, c: Math.round(t4.c * 2.5 / 50) * 50, d: 'Meisterstufe: viel mehr Schaden, Durchschlag, Tempo und Reichweite', f: s => { s.master = true; }, master: true });
+  });
+}
+function boostAttack(a) {
+  if (a.dmg) a.dmg = Math.ceil(a.dmg * 1.6) + 1;
+  if (a.pierce) a.pierce = Math.ceil(a.pierce * 1.5) + 2;
+  if (a.rate) a.rate *= 0.75;
+  if (a.range && !a.global) a.range *= 1.1;
+  if (a.blast) a.blast *= 1.15;
+}
+
+function applyBuildings(def, s, key) {
+  if (s.master) {
+    boostAttack(s);
+    for (const a of s.secondaries || []) boostAttack(a);
+    if (s.pearls) { s.pearls = Math.ceil(s.pearls * 1.5); s.value = Math.round(s.value * 1.4); }
+  }
+  const cat = def.cat;
+  let rate = 1, range = 1;
+  if (cat === 0) rate *= 1 - 0.05 * bld('schmiede');
+  if (cat === 1) range *= 1 + 0.05 * bld('kaserne');
+  if (cat === 2 && s.pierce) s.pierce += bld('zauber');
+  if (def.water) { rate *= 1 - 0.06 * bld('werft'); range *= 1 + 0.04 * bld('werft'); }
+  if (def.air) rate *= 1 - 0.06 * bld('flugfeld');
+  if (key && skill(key, 'range')) range *= 1.08;
+  if (key && skill(key, 'rate')) rate *= 0.92;
+  if (key && skill(key, 'pierce') && s.pierce) s.pierce += 1;
+  if (s.rate) s.rate *= rate;
+  if (s.range && !s.global) s.range *= range;
+  for (const a of s.secondaries || []) { if (a.rate) a.rate *= rate; if (a.range && !a.global) a.range *= range; }
 }

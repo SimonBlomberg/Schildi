@@ -20,7 +20,9 @@ Auf dem Handy läuft es im Browser, am besten im Querformat: Tippe eine Schildkr
 - 10 Karten in vier Schwierigkeitsstufen, teils mit Wasserflächen
 - Spielmodi: Standard, Apokalypse, Ebbe, Halbe Perlen, Gegenströmung, Nur Primär
 - Extras (Stachelstraße, Klebefalle, Kugelfisch-Bombe, Schiffsmine, Eiswelle, Perlenregen, Schildkrötensturm)
-- Rang mit Freischaltungen, Spezialgebäude, Medaillen, 17 Erfolge und eine tägliche Herausforderung
+- Schildi-Stadt in Iso-3D: Panzerhalle und 12 Gebäude mit je 5 Stufen, gebaut mit Korallen, für dauerhafte Boni
+- Schildi-Akademie: Skills pro Schildkröte und eine goldene Meisterstufe 5 in jedem Upgrade-Pfad
+- Rang mit Freischaltungen, Medaillen, 17 Erfolge und eine tägliche Herausforderung
 
 ## Aufbau
 
@@ -28,7 +30,8 @@ Auf dem Handy läuft es im Browser, am besten im Querformat: Tippe eine Schildkr
 - `js/data.js`: Quallen, Schildkröten, Upgrades, Karten, Runden
 - `js/render.js`: Zeichnen von Karten, Quallen, Schildkröten, Geschossen und Effekten
 - `js/game.js`: Spiellogik
-- `js/extras.js`: Modi, Extras, Profil, Erfolge, Freischaltungen, Spezialgebäude
+- `js/extras.js`: Modi, Extras, Profil, Erfolge, Freischaltungen, Stadt-Gebäude, Skills, Meisterstufe
+- `js/city.js`: Stadtansicht und Akademie
 - `js/ui.js`: Menüs, Shop, Eingabe und Hauptschleife
 
 Reines HTML5-Canvas und JavaScript, ohne Build-Schritt und ohne Abhängigkeiten.

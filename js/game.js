@@ -46,7 +46,7 @@ function newGame(mapIdx, diffKey, opts = {}) {
   UI.onNewGame();
 }
 
-function price(c) { return Math.round(c * G.diff.price * (1 - 0.03 * bld('markt')) / 5) * 5; }
+function price(c) { return Math.round(c * G.diff.price * (1 - 0.02 * bld('markt')) / 5) * 5; }
 function discountAt(x, y) {
   let d = 0;
   for (const v of G.towers) if (v.stats.discount && Math.hypot(v.x - x, v.y - y) <= v.stats.range) d = Math.max(d, v.stats.discount);
@@ -170,7 +170,7 @@ function computeStats(tw) {
   const s = JSON.parse(JSON.stringify(def.base));
   s.secondaries = [];
   for (let p = 0; p < 3; p++) for (let i = 0; i < tw.tiers[p]; i++) def.paths[p][i].f(s);
-  applyBuildings(def, s);
+  applyBuildings(def, s, tw.key);
   tw.stats = s;
   tw.timers = [];
   if (s.kind === 'spikes') tw.spots = spikeSpots(tw);
@@ -240,7 +240,7 @@ function spikeSpots(tw) {
 }
 function upgradeState(tw, p) {
   const tier = tw.tiers[p];
-  if (tier >= 4) return { state: 'max' };
+  if (tier >= 5 || (tier === 4 && !masterUnlocked(tw.key))) return { state: 'max' };
   const others = tw.tiers.filter((v, i) => i !== p);
   if (tier === 0 && others.filter(v => v > 0).length >= 2) return { state: 'locked', why: 'Nur zwei Pfade pro Schildkröte' };
   if (tier + 1 > 2 && others.some(v => v > 2)) return { state: 'locked', why: 'Nur ein Pfad über Stufe 2' };
@@ -539,7 +539,7 @@ function updateTower(tw, dt) {
 function useAbility(tw) {
   const ab = tw.stats.ability;
   if (!ab || tw.abCd > 0 || G.over) return;
-  tw.abCd = ab.cd;
+  tw.abCd = ab.cd * (1 - 0.06 * bld('leuchtturm'));
   Profile.stat('abilities');
   Sound.ability();
   addFx({ type: 'text', x: tw.x, y: tw.y - 30, text: ab.name + '!', life: 1.4, size: 20, color: '#fff3bf' });

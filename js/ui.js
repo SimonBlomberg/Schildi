@@ -38,8 +38,8 @@ const UI = {
     $('diff-close').onclick = () => $('diff-modal').classList.add('hidden');
     $('t-help').onclick = () => $('help-modal').classList.remove('hidden');
     $('t-play').onclick = () => { Sound.init(); this.showMaps(); };
-    $('t-build').onclick = () => this.showBuildings();
-    $('bld-close').onclick = () => { $('bld-modal').classList.add('hidden'); this.buildProfile(); };
+    $('t-build').onclick = () => { Sound.init(); City.open(); };
+    $('t-acad').onclick = () => { Sound.init(); Academy.open(); };
     $('maps-back').onclick = () => this.showTitle();
     $('help-close').onclick = () => $('help-modal').classList.add('hidden');
     $('t-ach').onclick = () => this.showAchievements();
@@ -74,7 +74,7 @@ const UI = {
     const pct = Math.round((P.xp - lo) / (hi - lo) * 100);
     const done = ACHIEVEMENTS.filter(a => P.ach[a.id]).length;
     $('profile-bar').innerHTML = `<div class="rank"><div class="rank-badge">${r}</div><div><b>Rang ${r}</b><div class="xpbar"><span style="width:${pct}%"></span></div><small>${P.xp - lo} / ${hi - lo} EP</small></div></div>
-      <div class="pstat">★ <b>${P.stars}</b> Seesterne</div><div class="pstat">🏆 <b>${done}</b> / ${ACHIEVEMENTS.length} Erfolge</div>`;
+      <div class="pstat">★ <b>${P.stars}</b> Seesterne</div><div class="pstat">🪸 <b>${P.coral || 0}</b> Korallen</div><div class="pstat">🏆 <b>${done}</b> / ${ACHIEVEMENTS.length} Erfolge</div>`;
   },
   buildDaily() {
     const dc = dailyChallenge(), done = Profile.d.daily[dc.key], m = MAPS[dc.mapIdx];
@@ -124,20 +124,6 @@ const UI = {
       if (open) card.onclick = () => this.pickDifficulty(i);
       grid.appendChild(card);
     });
-  },
-  showBuildings() {
-    const list = $('bld-list'); list.innerHTML = '';
-    for (const k of Object.keys(BUILDINGS)) {
-      const B = BUILDINGS[k], lv = bld(k), c = B.cost[lv];
-      const el = document.createElement('div'); el.className = 'bld';
-      el.innerHTML = `<div class="bld-icon">${B.icon}</div><div class="bld-body"><b>${B.name}</b><div class="bld-pips">${B.cost.map((_, i) => `<span class="${i < lv ? 'on' : ''}"></span>`).join('')}</div><div>Pro Stufe: ${B.per}</div></div>`;
-      const btn = document.createElement('button'); btn.className = 'btn small';
-      if (c === undefined) { btn.textContent = 'Maximal'; btn.disabled = true; }
-      else { btn.textContent = `★ ${c}`; btn.disabled = Profile.d.stars < c; btn.onclick = () => { if (buyBuilding(k)) { Sound.upgrade && Sound.upgrade(); this.showBuildings(); } }; }
-      el.appendChild(btn); list.appendChild(el);
-    }
-    $('bld-modal').querySelector('p').textContent = `Dauerhafte Boni für alle Spiele. Bezahlt wird mit Seesternen. Du hast ★ ${Profile.d.stars}.`;
-    $('bld-modal').classList.remove('hidden');
   },
   showTitle() {
     $('menu').classList.add('hidden'); $('game').classList.add('hidden'); $('title').classList.remove('hidden');
@@ -309,11 +295,11 @@ const UI = {
     let html = `<div class="info-title">${def.name}</div><div class="info-row"><span>Zerplatzt: <b id="ti-pops">${tw.pops}</b></span><span class="ctrl">${ctrl}</span></div><div class="paths">`;
     for (let p = 0; p < 3; p++) {
       const u = upgradeState(tw, p);
-      const pips = [0, 1, 2, 3].map(i => `<span class="pip ${i < tw.tiers[p] ? 'on' : ''}"></span>`).join('');
+      const pips = (masterUnlocked(tw.key) ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]).map(i => `<span class="pip ${i < tw.tiers[p] ? 'on' : ''} ${i === 4 ? 'gold' : ''}"></span>`).join('');
       let body;
-      if (u.state === 'max') body = `<div class="up-name">Maximal</div><div class="up-desc">${def.paths[p][3].n}</div>`;
+      if (u.state === 'max') body = `<div class="up-name">Maximal</div><div class="up-desc">${def.paths[p][Math.max(0, tw.tiers[p] - 1)].n}</div>`;
       else if (u.state === 'locked') body = `<div class="up-name">Gesperrt</div><div class="up-desc">${u.why}</div>`;
-      else body = `<div class="up-name">${u.up.n}</div><div class="up-desc">${u.up.d}</div><div class="up-cost">${u.cost}</div>`;
+      else body = `<div class="up-name">${u.up.master ? '👑 ' : ''}${u.up.n}</div><div class="up-desc">${u.up.d}</div><div class="up-cost">${u.cost}</div>`;
       html += `<button class="upgrade" id="ti-up${p}" style="--pc:${def.looks[p]}" ${u.state !== 'ok' ? 'disabled' : ''}><div class="pips">${pips}</div>${body}</button>`;
     }
     html += `</div><button class="btn sell" id="ti-sell">Verkaufen: ${sellValue(tw)}</button>`;
@@ -476,6 +462,7 @@ const UI = {
       : `Die Quallen sind in Runde ${G.round} durchgebrochen.`;
     if (won && !G.daily) $('end-text').textContent += ` Medaille: ${G.mode === 'standard' ? G.diff.name : MODES[G.mode].name}.`;
     if (won && G.starsWon) $('end-text').textContent += ` Belohnung: +${G.starsWon} ★ Seesterne.`;
+    if (G.coralWon) $('end-text').textContent += ` Für die Stadt: +${G.coralWon} 🪸 Korallen.`;
     if (!won) { Profile.addXp(G.sessionXp || 0); G.sessionXp = 0; Profile.save(); }
     $('btn-end-free').classList.toggle('hidden', !won);
     $('end-modal').className = 'overlay ' + (won ? 'won' : 'lost');

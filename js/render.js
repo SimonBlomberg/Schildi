@@ -556,6 +556,7 @@ function drawTurtle(ctx, x, y, ang, key, tiers, t, opts = {}) {
   const sc = (opts.scale || 1) * (1 + tot * 0.035) * (1 + Math.sin(pop * Math.PI) * 0.22);
   const breath = Math.sin(t * 2.6 + seed) * 0.03;
   ctx.save(); ctx.translate(x, y);
+  if (Math.max(a, b, c) >= 5) drawMasterAura(ctx, t, sc, seed);
   if (key === 'farm' || key === 'village' || key === 'spikes') {
     if (!opts.noShadow) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(3, 6, 24 * sc, 18 * sc, 0, 0, TAU); ctx.fill(); }
     if (top) topGlow(ctx, sc);
@@ -563,6 +564,7 @@ function drawTurtle(ctx, x, y, ang, key, tiers, t, opts = {}) {
     if (key === 'farm') drawFarm(ctx, tiers, t); else if (key === 'village') drawVillage(ctx, tiers, t); else drawFactory(ctx, tiers, t);
     ctx.restore();
     if (!opts.noPips) drawPips(ctx, x, y + 26 * sc, key, tiers);
+    if (Math.max(a, b, c) >= 5) drawCrown(ctx, x, y - 30 * sc, 1.2);
     return;
   }
   const fly = def.air ? 1 : 0;
@@ -656,6 +658,7 @@ function drawTurtle(ctx, x, y, ang, key, tiers, t, opts = {}) {
   if (key === 'heli') drawRotor(ctx, tiers, t);
   ctx.restore();
   if (!opts.noPips) drawPips(ctx, x + (fly ? 0 : 0), y + 24 * sc, key, tiers);
+  if (Math.max(a, b, c) >= 5) drawCrown(ctx, x, y - 26 * sc + Math.sin(t * 3 + seed) * 1.5, 1.2);
 }
 function topGlow(ctx, sc) {
   const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 36 * sc); g.addColorStop(0, 'rgba(255,224,102,0.55)'); g.addColorStop(1, 'rgba(255,224,102,0)');
@@ -1055,5 +1058,33 @@ function drawFx(ctx, f) {
       ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d17ad8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, TAU); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x - 2, y - 2, 2, 0, TAU); ctx.fill(); break; }
   }
+  ctx.restore();
+}
+
+// Goldene Aura und Krone für Schildkröten mit Meisterstufe
+function drawMasterAura(ctx, t, sc, seed) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const R = 30 * sc;
+  const g = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 1.3);
+  g.addColorStop(0, 'rgba(255,220,80,0.45)'); g.addColorStop(1, 'rgba(255,180,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.3, 0, TAU); ctx.fill();
+  ctx.rotate(t * 0.8 + seed);
+  ctx.fillStyle = 'rgba(255,230,120,0.35)';
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(TAU / 8);
+    ctx.beginPath(); ctx.moveTo(R * 0.55, -3); ctx.lineTo(R * 1.25, 0); ctx.lineTo(R * 0.55, 3); ctx.fill();
+  }
+  ctx.restore();
+  for (let i = 0; i < 3; i++) {
+    const q = t * 2 + i * TAU / 3 + seed;
+    drawStar(ctx, Math.cos(q) * R * 0.95, Math.sin(q) * R * 0.95, 3, '#fff3bf', q, 4, 0.5);
+  }
+}
+function drawCrown(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#ffd43b'; ctx.strokeStyle = '#7a5200'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-7, 3); ctx.lineTo(-8, -5); ctx.lineTo(-4, -1); ctx.lineTo(0, -7); ctx.lineTo(4, -1); ctx.lineTo(8, -5); ctx.lineTo(7, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e03131'; ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, TAU); ctx.fill();
   ctx.restore();
 }
