@@ -12,6 +12,8 @@ python3 -m http.server 8765
 
 Dann im Browser `http://localhost:8765` aufrufen.
 
+Auf dem Handy läuft es im Browser, am besten im Querformat: Tippe eine Schildkröte im Shop an, tippe auf die Karte für die Vorschau und tippe nochmal (oder auf ✓) zum Platzieren.
+
 ## Inhalt
 
 - 18 Schildkröten mit je drei Upgrade-Pfaden à vier Stufen, darunter Heli, Floß und Flieger

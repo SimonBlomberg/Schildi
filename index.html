@@ -2,7 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1259b8">
 <title>Schildi's</title>
 <meta name="claude:search" content="Schildi's: ein Tower-Defense-Spiel unter Wasser: Man stellt Schildkröten mit Stacheln, Minen, Frost und Magie neben einen Pfad, damit mehrschichtige Quallen und große Quallenschiffe zerplatzen. 18 Schildkröten mit drei Upgrade-Pfaden, darunter Heli, Floß und Flieger, zehn farbenfrohe Karten, Spielmodi wie Apokalypse und Ebbe, Extras wie Klebefalle und Schiffsmine, Rang, Erfolge und eine tägliche Herausforderung. Ein Spiel im Stil klassischer Ballon-Tower-Defense-Spiele.">
 
@@ -138,7 +141,7 @@
   .shop-label { font-size: 12px; font-weight: 900; text-shadow: 0 1px 0 #000, 0 0 3px #000; }
   .shop-price { font-size: 13px; font-weight: 900; color: var(--gold); text-shadow: 0 1px 0 #000, 0 0 3px #000; }
   .hk { position: absolute; top: 2px; left: 5px; font-size: 10px; opacity: .8; }
-  #info { background: rgba(0,20,70,.35); border: 2px solid var(--edge); border-radius: 12px; padding: 8px; min-height: 150px; flex: 1; }
+  #info { background: rgba(0,20,70,.35); border: 2px solid var(--edge); border-radius: 12px; padding: 8px; min-height: 150px; flex: 1; overflow-y: auto; }
   .info-title { font-weight: 900; font-size: 16px; color: #ffe066; margin-bottom: 4px; }
   .info-desc { font-size: 13px; line-height: 1.35; margin: 4px 0; }
   .dim { opacity: .75; }
@@ -197,6 +200,79 @@
   .help td { padding: 2px 8px 2px 0; vertical-align: top; }
 
   @media (max-width: 900px) { #panel { width: 240px; } .shop-item canvas { width: 44px; height: 44px; } }
+
+  /* ---------- Touch und Handy ---------- */
+  button, .map-card, .shop-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #game-canvas { touch-action: none; }
+  html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  #touch-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
+  #touch-bar .btn { font-size: 16px; padding: 10px 16px; white-space: nowrap; }
+  #tb-ok:disabled { filter: grayscale(.7) brightness(.8); }
+  #game { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+  .modal { max-height: 92vh; max-height: 92dvh; overflow-y: auto; box-sizing: border-box; max-width: calc(100vw - 20px); }
+
+  #sel-close { display: none; }
+  @media (max-height: 520px) and (orientation: landscape), (orientation: portrait) and (max-width: 820px) {
+    #panel.has-sel #tabs, #panel.has-sel #shop { display: none; }
+    #panel.has-sel #sel-close { display: block; }
+    #panel.has-sel #info { min-height: 0; }
+  }
+  /* Handy quer: schmale Leiste rechts, alles kompakter */
+  @media (max-height: 520px) and (orientation: landscape) {
+    #panel { width: 230px; padding: 6px; gap: 5px; }
+    .stat { font-size: 15px; padding: 2px 6px; }
+    .stat.round { font-size: 12px; }
+    #map-label { display: none; }
+    .tab { font-size: 10px; padding: 3px 0; }
+    .shop { gap: 4px; }
+    .shop-item canvas { width: 36px; height: 36px; }
+    .shop-label { font-size: 10px; } .shop-price { font-size: 11px; }
+    #info { min-height: 0; padding: 6px; }
+    .info-title { font-size: 14px; } .info-desc { font-size: 11px; }
+    #btn-play { font-size: 16px; }
+    .icon-btn { font-size: 15px; padding: 4px 0; }
+    .auto { font-size: 11px; }
+    #abilities { left: 6px; bottom: 6px; gap: 5px; }
+    .ability { width: 48px; height: 54px; } .ability canvas { width: 34px; height: 34px; }
+    #touch-bar { bottom: 6px; } #touch-bar .btn { font-size: 14px; padding: 7px 12px; }
+    .title-inner { padding-top: 12px; }
+    .logo { font-size: 54px; }
+    #profile-bar { margin-bottom: 8px; }
+    #diff-buttons { flex-direction: row; } #diff-buttons .btn { flex: 1; font-size: 16px; }
+    .modal { padding: 12px 18px; } .modal h2 { font-size: 24px; margin-bottom: 6px; }
+    #btn-play span { font-size: 12px; }
+  }
+
+  /* Handy hoch: Spielfeld oben, Leiste darunter */
+  @media (orientation: portrait) and (max-width: 820px) {
+    #game { flex-direction: column; }
+    #stage { flex: 0 0 auto; height: calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) * 0.65 + 10px); }
+    #panel { width: auto; flex: 1; min-height: 0; border-left: none; border-top: 4px solid var(--edge); padding: 8px; }
+    .hud { grid-template-columns: 1fr 1fr 1fr 2fr; }
+    .stat.round { grid-column: auto; font-size: 13px; }
+    #map-label { display: none; }
+    .shop { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .shop-item canvas { width: 40px; height: 40px; }
+    .shop-label { font-size: 10px; } .shop-price { font-size: 11px; }
+    #info { min-height: 120px; }
+    .controls { position: sticky; bottom: 0; }
+    #abilities { left: 6px; bottom: 6px; gap: 5px; }
+    .ability { width: 46px; height: 52px; } .ability canvas { width: 32px; height: 32px; }
+    #touch-bar { bottom: auto; top: 6px; } #touch-bar .btn { font-size: 14px; padding: 7px 12px; }
+  }
+  @media (max-width: 600px) {
+    .title-buttons { grid-template-columns: 1fr; max-width: 360px; }
+    .btn.big#t-play { grid-column: auto; }
+    .maps-top { flex-wrap: wrap; justify-content: center; }
+    .maps-title { order: -1; width: 100%; text-align: center; font-size: 26px; }
+    #map-grid { grid-template-columns: 1fr; }
+    #bld-list, #ach-list { grid-template-columns: 1fr; }
+    .modal { padding: 16px; }
+    .modal h2 { font-size: 26px; }
+    .xpbar { width: 110px; }
+    #daily-box { justify-content: center; text-align: center; }
+    .daily-towers { justify-content: center; }
+  }
 </style>
 </head>
 <body>
@@ -232,6 +308,7 @@
       <canvas id="game-canvas"></canvas>
       <div id="pause-banner" class="hidden outline">Pause</div>
       <div id="abilities"></div>
+      <div id="touch-bar" class="hidden"><button class="btn" id="tb-ok">Tippe auf die Karte</button><button class="btn blue" id="tb-cancel">✕ Abbrechen</button></div>
     </div>
     <aside id="panel">
       <div class="hud">
@@ -242,6 +319,7 @@
       </div>
       <div id="tabs" class="tabs"></div>
       <div id="shop" class="shop"></div>
+      <button class="btn blue small" id="sel-close">← Zurück zum Shop</button>
       <div id="info"></div>
       <div class="controls">
         <button class="btn" id="btn-play">▶ <span>Start</span></button>

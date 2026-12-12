@@ -45,9 +45,21 @@ const UI = {
     $('t-ach').onclick = () => this.showAchievements();
     $('ach-close').onclick = () => $('ach-modal').classList.add('hidden');
 
-    canvas.addEventListener('mousemove', e => { const p = this.toGame(e); G && Object.assign(G.mouse, p, { in: true }); });
-    canvas.addEventListener('mouseleave', () => { if (G) G.mouse.in = false; });
-    canvas.addEventListener('mousedown', e => { Sound.init(); this.onCanvasClick(e); });
+    canvas.addEventListener('pointermove', e => {
+      if (!G) return;
+      if (e.pointerType === 'mouse' || e.buttons) Object.assign(G.mouse, this.toGame(e), { in: true });
+    });
+    canvas.addEventListener('pointerleave', e => { if (G && e.pointerType === 'mouse') G.mouse.in = false; });
+    canvas.addEventListener('pointerdown', e => {
+      Sound.init();
+      this.touch = e.pointerType !== 'mouse';
+      if (!this.touch) return this.onCanvasClick(e);
+      e.preventDefault();
+      this.onTouch(e);
+    });
+    $('tb-ok').onclick = () => { if (G && G.mouse.in) this.actAt(G.mouse.x, G.mouse.y, false); };
+    $('tb-cancel').onclick = () => this.cancelAction();
+    $('sel-close').onclick = () => this.cancelAction();
     canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (G) { G.placing = null; G.aiming = null; G.placingPower = null; G.selected = null; this.showTowerInfo(null); } });
     window.addEventListener('keydown', e => this.onKey(e));
     window.addEventListener('resize', () => this.resize());
@@ -258,6 +270,7 @@ const UI = {
     G.placing = null; G.selected = null; G.aiming = null;
     if (POWERS[k].place === 'none') { usePower(k); this.refresh(); return; }
     G.placingPower = G.placingPower === k ? null : k;
+    if (this.touch) G.mouse.in = false;
     if (G.placingPower) this.showPowerInfo(k); else this.showTowerInfo(null);
   },
   showPowerInfo(k) {
@@ -268,22 +281,24 @@ const UI = {
     this.infoTower = null;
   },
   selectShop(k) {
-    if (!G || G.over || !towerAllowed(k)) return;
-    if (G.money < towerPrice(k)) return;
+    if (!G || G.over) return;
+    if (!towerAllowed(k) || G.money < towerPrice(k)) { G.placing = null; this.showShopInfo(k); return; }
     G.placing = G.placing === k ? null : k; G.selected = null; G.aiming = null;
+    if (this.touch) G.mouse.in = false;
     if (G.placing) this.showShopInfo(k); else this.showTowerInfo(null);
   },
   showShopInfo(k) {
     const def = TOWERS[k];
     const hint = (def.water ? ' <b>Nur auf Wasser.</b>' : def.air ? ' Startet von einem Landeplatz.' : '') + (towerAllowed(k) ? '' : towerUnlocked(k) || (G && G.daily) ? ' <b>In diesem Spiel gesperrt.</b>' : ` <b>Wird mit Rang ${TOWER_RANK[k]} freigeschaltet.</b>`);
     $('info').innerHTML = `<div class="info-title">${def.name}</div><div class="info-desc">${def.desc}${hint}</div>
-      <div class="info-desc dim">Preis: <b>${towerPrice(k)}</b> · ${G.placing ? 'Klicke auf die Karte, Shift+Klick für mehrere, Rechtsklick bricht ab.' : 'Klicken zum Kaufen'}</div>`;
+      <div class="info-desc dim">Preis: <b>${towerPrice(k)}</b> · ${G.placing ? (this.touch ? 'Tippe auf die Karte für die Vorschau, dann nochmal tippen oder ✓ zum Platzieren.' : 'Klicke auf die Karte, Shift+Klick für mehrere, Rechtsklick bricht ab.') : (this.touch ? 'Antippen zum Kaufen' : 'Klicken zum Kaufen')}</div>`;
     this.infoTower = null;
   },
 
   // ----- Turm-Info -----
   showTowerInfo(tw) {
     this.infoTower = tw;
+    $('panel').classList.toggle('has-sel', !!tw);
     const box = $('info');
     if (!tw) { box.innerHTML = this.idleInfo(); return; }
     const def = TOWERS[tw.key];
@@ -309,7 +324,7 @@ const UI = {
     const hb = $('ti-heli');
     if (hb) hb.onclick = () => { tw.heliMode = HELI_MODES[(HELI_MODES.indexOf(tw.heliMode) + 1) % 3]; hb.textContent = 'Flug: ' + HELI_NAMES[tw.heliMode]; };
     const ab = $('ti-aim');
-    if (ab) ab.onclick = () => { G.aiming = tw; ab.textContent = 'Klicke Ziel…'; };
+    if (ab) ab.onclick = () => { G.aiming = tw; if (this.touch) G.mouse.in = false; ab.textContent = this.touch ? 'Tippe Ziel…' : 'Klicke Ziel…'; };
     $('ti-sell').onclick = () => sellTower(tw);
   },
   idleInfo() {
@@ -391,9 +406,40 @@ const UI = {
   },
 
   // ----- Eingabe -----
+  onTouch(e) {
+    if (!G) return;
+    const p = this.toGame(e);
+    if (G.placing || G.placingPower || G.aiming) {
+      // Erstes Tippen: Vorschau. Nochmal an derselben Stelle tippen (oder ✓): ausführen.
+      if (G.mouse.in && Math.hypot(G.mouse.x - p.x, G.mouse.y - p.y) < 28) this.actAt(G.mouse.x, G.mouse.y, false);
+      else Object.assign(G.mouse, p, { in: true });
+      return;
+    }
+    Object.assign(G.mouse, p, { in: true });
+    this.actAt(p.x, p.y, false);
+  },
+  cancelAction() {
+    if (!G) return;
+    G.placing = null; G.aiming = null; G.placingPower = null; G.selected = null; this.sig = ''; this.showTowerInfo(null);
+  },
+  syncTouchBar() {
+    const bar = $('touch-bar'), act = G && this.touch && (G.placing || G.placingPower || G.aiming);
+    const sig = act ? (G.mouse.in ? 'ok' : 'wait') + (G.placing ? canPlace(G.placing, G.mouse.x, G.mouse.y) : G.placingPower ? canUsePower(G.placingPower, G.mouse.x, G.mouse.y) : true) : '';
+    if (sig === this.tbSig) return;
+    this.tbSig = sig;
+    bar.classList.toggle('hidden', !act);
+    if (!act) return;
+    const ok = $('tb-ok'), can = G.mouse.in && sig.endsWith('true');
+    ok.disabled = !can;
+    ok.textContent = !G.mouse.in ? 'Tippe auf die Karte' : can ? (G.aiming ? '✓ Ziel setzen' : '✓ Hier platzieren') : 'Hier nicht möglich';
+  },
   onCanvasClick(e) {
     if (!G || e.button !== 0) return;
     const p = this.toGame(e);
+    this.actAt(p.x, p.y, e.shiftKey);
+  },
+  actAt(x, y, shift) {
+    const p = { x, y }, e = { shiftKey: shift };
     if (G.aiming) { G.aiming.aim = { x: p.x, y: p.y }; const tw = G.aiming; G.aiming = null; this.showTowerInfo(tw); return; }
     if (G.placingPower) {
       const k = G.placingPower;
@@ -551,6 +597,7 @@ function loop(now) {
       for (const b of G.bubbles) { b.y -= b.v * real; if (b.y < -10) { b.y = H + 10; b.x = Math.random() * W; } }
     }
     drawFrame();
+    UI.syncTouchBar();
     uiTimer -= real;
     if (uiTimer <= 0) { uiTimer = 0.1; UI.refresh(); }
   }
