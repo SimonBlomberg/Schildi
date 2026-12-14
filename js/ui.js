@@ -37,12 +37,8 @@ const UI = {
     $('btn-end-free').onclick = () => { G.freeplay = true; G.over = false; G.won = false; this.hideEnd(); this.refresh(); };
     $('diff-close').onclick = () => $('diff-modal').classList.add('hidden');
     $('t-help').onclick = () => $('help-modal').classList.remove('hidden');
-    $('t-play').onclick = () => { Sound.init(); this.showMaps(); };
-    $('t-build').onclick = () => { Sound.init(); City.open(); };
-    $('t-acad').onclick = () => { Sound.init(); Academy.open(); };
     $('maps-back').onclick = () => this.showTitle();
     $('help-close').onclick = () => $('help-modal').classList.add('hidden');
-    $('t-ach').onclick = () => this.showAchievements();
     $('ach-close').onclick = () => $('ach-modal').classList.add('hidden');
 
     canvas.addEventListener('pointermove', e => {
@@ -77,7 +73,7 @@ const UI = {
     $('hub-coral').textContent = (P.coral || 0).toLocaleString('de-DE');
     $('hub-stars').textContent = P.stars.toLocaleString('de-DE');
     const dc = dailyChallenge();
-    $('daily-badge').classList.toggle('hidden', !!P.daily[dc.key]);
+    if ($('daily-badge')) $('daily-badge').classList.toggle('hidden', !!P.daily[dc.key]);
   },
   buildDaily() {
     const dc = dailyChallenge(), done = Profile.d.daily[dc.key], m = MAPS[dc.mapIdx];
